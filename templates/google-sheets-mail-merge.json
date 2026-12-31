@@ -1,0 +1,164 @@
+{
+  "name": "Google Sheets mail merge",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "5b6c7d8e-4444-4a44-8a44-000000000001",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "mode": "list",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Recipients"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "mailed",
+              "lookupValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b6c7d8e-4444-4a44-8a44-000000000002",
+      "name": "Get unmailed rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -580,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "letter",
+        "operation": "send",
+        "mailClass": "first_class",
+        "sandbox": true,
+        "toName": "={{ $json.name }}",
+        "toLine1": "={{ $json.addressLine1 }}",
+        "toCity": "={{ $json.city }}",
+        "toState": "={{ $json.state }}",
+        "toZip": "={{ $json.zip }}",
+        "fromName": "Your Organization",
+        "fromLine1": "1 Main St",
+        "fromCity": "Austin",
+        "fromState": "TX",
+        "fromZip": "78701",
+        "contentSource": "text",
+        "text": "={{ $json.letterBody }}",
+        "additionalOptions": {
+          "idempotencyKey": "={{ 'row-' + $json.rowNumber }}"
+        }
+      },
+      "id": "5b6c7d8e-4444-4a44-8a44-000000000003",
+      "name": "paperplane: Send a Letter",
+      "type": "@sendpaperplane/n8n-nodes-paperplane.paperPlane",
+      "typeVersion": 1,
+      "position": [
+        -360,
+        0
+      ],
+      "credentials": {
+        "paperPlaneApi": {
+          "id": "paperplane-credentials",
+          "name": "paperplane account"
+        }
+      },
+      "notes": "Runs once per unmailed sheet row. The Idempotency-Key is made from the sheet row number, so re-running this workflow after a partial failure never re-mails a row that already went out."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "mode": "list",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "mode": "list",
+          "value": "Recipients"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rowNumber": "={{ $('Get unmailed rows').item.json.rowNumber }}",
+            "mailed": "={{ $json.order.id }}"
+          },
+          "matchingColumns": [
+            "rowNumber"
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b6c7d8e-4444-4a44-8a44-000000000004",
+      "name": "Mark row as mailed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -140,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Get unmailed rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get unmailed rows": {
+      "main": [
+        [
+          {
+            "node": "paperplane: Send a Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "paperplane: Send a Letter": {
+      "main": [
+        [
+          {
+            "node": "Mark row as mailed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Polls a Google Sheet for rows not yet mailed, sends one letter per row with an Idempotency-Key for each row, then writes the resulting order id back to the sheet so a re-run skips already-mailed rows."
+  }
+}

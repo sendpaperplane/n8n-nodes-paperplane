@@ -1,0 +1,166 @@
+{
+  "name": "Failed-payment dunning letter",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payment-failed",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "3d4e5f6a-3333-4a33-8a33-000000000001",
+      "name": "Payment Failed Webhook (e.g. Stripe)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -780,
+        0
+      ],
+      "webhookId": "payment-failed"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.attemptCount }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3d4e5f6a-3333-4a33-8a33-000000000002",
+      "name": "3rd+ retry? (escalate to paper mail)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "letter",
+        "operation": "quote",
+        "mailClass": "certified",
+        "pageCount": 1,
+        "toName": "={{ $json.body.customerName }}",
+        "toLine1": "={{ $json.body.addressLine1 }}",
+        "toCity": "={{ $json.body.city }}",
+        "toState": "={{ $json.body.state }}",
+        "toZip": "={{ $json.body.zip }}",
+        "text": "=Dear {{ $json.body.customerName }},\n\nWe were unable to process payment of {{ $json.body.amountDue }} on your account. Please update your payment method within 10 days to avoid service interruption.\n\nThank you,\nBilling Team",
+        "fromName": "Billing Team",
+        "fromLine1": "1 Main St",
+        "fromCity": "Austin",
+        "fromState": "TX",
+        "fromZip": "78701",
+        "contentSource": "text"
+      },
+      "id": "3d4e5f6a-3333-4a33-8a33-000000000003",
+      "name": "paperplane: Quote a Letter",
+      "type": "@sendpaperplane/n8n-nodes-paperplane.paperPlane",
+      "typeVersion": 1,
+      "position": [
+        -340,
+        -80
+      ],
+      "credentials": {
+        "paperPlaneApi": {
+          "id": "paperplane-credentials",
+          "name": "paperplane account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "letter",
+        "operation": "send",
+        "mailClass": "certified",
+        "sandbox": true,
+        "confirmationToken": "={{ $json.confirmation_token }}",
+        "toName": "={{ $('Payment Failed Webhook (e.g. Stripe)').item.json.body.customerName }}",
+        "toLine1": "={{ $('Payment Failed Webhook (e.g. Stripe)').item.json.body.addressLine1 }}",
+        "toCity": "={{ $('Payment Failed Webhook (e.g. Stripe)').item.json.body.city }}",
+        "toState": "={{ $('Payment Failed Webhook (e.g. Stripe)').item.json.body.state }}",
+        "toZip": "={{ $('Payment Failed Webhook (e.g. Stripe)').item.json.body.zip }}",
+        "fromName": "Billing Team",
+        "fromLine1": "1 Main St",
+        "fromCity": "Austin",
+        "fromState": "TX",
+        "fromZip": "78701",
+        "contentSource": "text",
+        "text": "=Dear {{ $('Payment Failed Webhook (e.g. Stripe)').item.json.body.customerName }},\n\nWe were unable to process payment of {{ $('Payment Failed Webhook (e.g. Stripe)').item.json.body.amountDue }} on your account. Please update your payment method within 10 days to avoid service interruption.\n\nThank you,\nBilling Team",
+        "additionalOptions": {
+          "idempotencyKey": "={{ 'dunning-' + $('Payment Failed Webhook (e.g. Stripe)').item.json.body.invoiceId + '-' + $('Payment Failed Webhook (e.g. Stripe)').item.json.body.attemptCount }}"
+        }
+      },
+      "id": "3d4e5f6a-3333-4a33-8a33-000000000004",
+      "name": "paperplane: Send a Letter",
+      "type": "@sendpaperplane/n8n-nodes-paperplane.paperPlane",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -80
+      ],
+      "credentials": {
+        "paperPlaneApi": {
+          "id": "paperplane-credentials",
+          "name": "paperplane account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Payment Failed Webhook (e.g. Stripe)": {
+      "main": [
+        [
+          {
+            "node": "3rd+ retry? (escalate to paper mail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3rd+ retry? (escalate to paper mail)": {
+      "main": [
+        [
+          {
+            "node": "paperplane: Quote a Letter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "paperplane: Quote a Letter": {
+      "main": [
+        [
+          {
+            "node": "paperplane: Send a Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Only escalates to a physical Certified letter once dunning emails have failed a few times (the IF node gates on attemptCount). The Idempotency-Key includes the attempt count so each retry stage can mail once, and retried webhook deliveries for the same stage cannot double-mail."
+  }
+}

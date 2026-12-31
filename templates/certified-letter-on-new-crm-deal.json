@@ -1,0 +1,126 @@
+{
+  "name": "Certified letter on new CRM deal",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-deal",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "8f6f1e1a-1111-4a11-8a11-000000000001",
+      "name": "CRM Webhook (new deal)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        0
+      ],
+      "webhookId": "new-deal"
+    },
+    {
+      "parameters": {
+        "resource": "letter",
+        "operation": "quote",
+        "mailClass": "certified",
+        "pageCount": 1,
+        "toName": "={{ $json.body.contactName }}",
+        "toLine1": "={{ $json.body.addressLine1 }}",
+        "toLine2": "={{ $json.body.addressLine2 }}",
+        "toCity": "={{ $json.body.city }}",
+        "toState": "={{ $json.body.state }}",
+        "toZip": "={{ $json.body.zip }}",
+        "text": "={{ $json.body.welcomeLetterText }}",
+        "fromName": "Your Company",
+        "fromLine1": "1 Main St",
+        "fromCity": "Austin",
+        "fromState": "TX",
+        "fromZip": "78701",
+        "contentSource": "text"
+      },
+      "id": "8f6f1e1a-1111-4a11-8a11-000000000002",
+      "name": "paperplane: Quote a Letter",
+      "type": "@sendpaperplane/n8n-nodes-paperplane.paperPlane",
+      "typeVersion": 1,
+      "position": [
+        -500,
+        0
+      ],
+      "credentials": {
+        "paperPlaneApi": {
+          "id": "paperplane-credentials",
+          "name": "paperplane account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "letter",
+        "operation": "send",
+        "mailClass": "certified",
+        "sandbox": true,
+        "confirmationToken": "={{ $json.confirmation_token }}",
+        "toName": "={{ $('CRM Webhook (new deal)').item.json.body.contactName }}",
+        "toLine1": "={{ $('CRM Webhook (new deal)').item.json.body.addressLine1 }}",
+        "toCity": "={{ $('CRM Webhook (new deal)').item.json.body.city }}",
+        "toState": "={{ $('CRM Webhook (new deal)').item.json.body.state }}",
+        "toZip": "={{ $('CRM Webhook (new deal)').item.json.body.zip }}",
+        "fromName": "Your Company",
+        "fromLine1": "1 Main St",
+        "fromCity": "Austin",
+        "fromState": "TX",
+        "fromZip": "78701",
+        "contentSource": "text",
+        "text": "={{ $('CRM Webhook (new deal)').item.json.body.welcomeLetterText }}",
+        "additionalOptions": {
+          "idempotencyKey": "={{ 'deal-' + $('CRM Webhook (new deal)').item.json.body.dealId }}"
+        },
+        "toLine2": "={{ $('CRM Webhook (new deal)').item.json.body.addressLine2 }}"
+      },
+      "id": "8f6f1e1a-1111-4a11-8a11-000000000003",
+      "name": "paperplane: Send a Letter",
+      "type": "@sendpaperplane/n8n-nodes-paperplane.paperPlane",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        0
+      ],
+      "credentials": {
+        "paperPlaneApi": {
+          "id": "paperplane-credentials",
+          "name": "paperplane account"
+        }
+      },
+      "notes": "Sandbox is on by default in this template. Turn it off once the workflow is verified and the credential has a credit code, or a person can open the payment link."
+    }
+  ],
+  "connections": {
+    "CRM Webhook (new deal)": {
+      "main": [
+        [
+          {
+            "node": "paperplane: Quote a Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "paperplane: Quote a Letter": {
+      "main": [
+        [
+          {
+            "node": "paperplane: Send a Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Fires a webhook from a CRM (e.g. HubSpot, Pipedrive, a Zapier/Make relay) when a deal closes, quotes a Certified letter, then sends it with a per-deal Idempotency-Key so a retried webhook can never mail the welcome packet twice."
+  }
+}

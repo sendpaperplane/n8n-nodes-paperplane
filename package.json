@@ -1,0 +1,67 @@
+{
+  "name": "@sendpaperplane/n8n-nodes-paperplane",
+  "version": "1.0.0",
+  "description": "n8n node for paperplane: quote and mail real USPS letters from a workflow, with a free sandbox mode.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "paperplane",
+    "mail",
+    "usps",
+    "letter",
+    "direct-mail",
+    "certified-mail"
+  ],
+  "license": "MIT",
+  "homepage": "https://sendpaperplane.com/integrations/n8n",
+  "bugs": {
+    "url": "https://github.com/sendpaperplane/n8n-nodes-paperplane/issues",
+    "email": "help@sendpaperplane.com"
+  },
+  "author": {
+    "name": "paperplane",
+    "email": "help@sendpaperplane.com",
+    "url": "https://sendpaperplane.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sendpaperplane/n8n-nodes-paperplane.git"
+  },
+  "engines": {
+    "node": ">=20.15"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease",
+    "typecheck": "tsc --noEmit"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/PaperPlaneApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/PaperPlane/PaperPlane.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.7.4",
+    "@types/node": "^20.19.0",
+    "eslint": "9.39.4",
+    "ignore": "^5.3.2",
+    "n8n-workflow": "^2.16.0",
+    "prettier": "3.8.3",
+    "release-it": "21.2.0",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

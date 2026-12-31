@@ -1,0 +1,141 @@
+{
+  "name": "Invoice PDF to mailed letter",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-ready",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "6a2b3c4d-2222-4a22-8a22-000000000001",
+      "name": "Invoicing System Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -780,
+        0
+      ],
+      "webhookId": "invoice-ready"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.invoicePdfUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "6a2b3c4d-2222-4a22-8a22-000000000002",
+      "name": "Download Invoice PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "operation": "upload",
+        "binaryPropertyName": "data"
+      },
+      "id": "6a2b3c4d-2222-4a22-8a22-000000000003",
+      "name": "paperplane: Upload Document",
+      "type": "@sendpaperplane/n8n-nodes-paperplane.paperPlane",
+      "typeVersion": 1,
+      "position": [
+        -340,
+        0
+      ],
+      "credentials": {
+        "paperPlaneApi": {
+          "id": "paperplane-credentials",
+          "name": "paperplane account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "letter",
+        "operation": "send",
+        "mailClass": "first_class",
+        "sandbox": true,
+        "toName": "={{ $('Invoicing System Webhook').item.json.body.customerName }}",
+        "toLine1": "={{ $('Invoicing System Webhook').item.json.body.addressLine1 }}",
+        "toCity": "={{ $('Invoicing System Webhook').item.json.body.city }}",
+        "toState": "={{ $('Invoicing System Webhook').item.json.body.state }}",
+        "toZip": "={{ $('Invoicing System Webhook').item.json.body.zip }}",
+        "fromName": "Accounts Receivable",
+        "fromLine1": "1 Main St",
+        "fromCity": "Austin",
+        "fromState": "TX",
+        "fromZip": "78701",
+        "contentSource": "uploadKey",
+        "uploadKey": "={{ $json.upload_key }}",
+        "additionalOptions": {
+          "idempotencyKey": "={{ 'invoice-' + $('Invoicing System Webhook').item.json.body.invoiceId }}"
+        }
+      },
+      "id": "6a2b3c4d-2222-4a22-8a22-000000000004",
+      "name": "paperplane: Send a Letter",
+      "type": "@sendpaperplane/n8n-nodes-paperplane.paperPlane",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        0
+      ],
+      "credentials": {
+        "paperPlaneApi": {
+          "id": "paperplane-credentials",
+          "name": "paperplane account"
+        }
+      },
+      "notes": "Skips Quote/confirmation_token on purpose: the invoice PDF is generated per-run, so there is nothing stable to quote against ahead of time. The per-invoice Idempotency-Key is what protects against a duplicate mailing."
+    }
+  ],
+  "connections": {
+    "Invoicing System Webhook": {
+      "main": [
+        [
+          {
+            "node": "Download Invoice PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Invoice PDF": {
+      "main": [
+        [
+          {
+            "node": "paperplane: Upload Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "paperplane: Upload Document": {
+      "main": [
+        [
+          {
+            "node": "paperplane: Send a Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Downloads a generated invoice PDF, uploads it through paperplane's two-step Upload Document flow, then mails it First-Class with an Idempotency-Key keyed to the invoice id."
+  }
+}
