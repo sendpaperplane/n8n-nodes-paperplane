@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+The node now names its category and search words, so it can be found by browsing. No change to what it does.
+
 ## 1.0.1
 
 Published from GitHub Actions with npm provenance. No change to the node.

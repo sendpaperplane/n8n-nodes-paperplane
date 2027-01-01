@@ -1,6 +1,6 @@
 {
   "name": "@sendpaperplane/n8n-nodes-paperplane",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "n8n node for paperplane: quote and mail real USPS letters from a workflow, with a free sandbox mode.",
   "keywords": [
     "n8n-community-node-package",
