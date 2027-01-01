@@ -36,6 +36,15 @@ export class PaperPlane implements INodeType {
 		description: 'Mail real USPS letters from text or a PDF',
 		defaults: { name: 'paperplane' },
 		usableAsTool: true,
+		// n8n.io reads categories from here and ignores the .node.json of a verified node. Keep both the same.
+		codex: {
+			categories: ['Communication'],
+			alias: ['mail', 'letter', 'post', 'postal', 'USPS', 'certified mail', 'print'],
+			resources: {
+				credentialDocumentation: [{ url: 'https://sendpaperplane.com/docs/guides/credits' }],
+				primaryDocumentation: [{ url: 'https://sendpaperplane.com/integrations/n8n' }],
+			},
+		},
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
 		credentials: [{ name: 'paperPlaneApi', required: true }],

@@ -3,6 +3,7 @@
 	"nodeVersion": "1.0",
 	"codexVersion": "1.0",
 	"categories": ["Communication"],
+	"alias": ["mail", "letter", "post", "postal", "USPS", "certified mail", "print"],
 	"resources": {
 		"credentialDocumentation": [{ "url": "https://sendpaperplane.com/docs/guides/credits" }],
 		"primaryDocumentation": [{ "url": "https://sendpaperplane.com/integrations/n8n" }]
